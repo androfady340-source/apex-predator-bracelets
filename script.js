@@ -31,15 +31,7 @@ scene.add(dirLight);
 
 camera.position.z = 15;
 
-// Lenis initialization
-const lenis = new Lenis();
-function raf(time) {
-  lenis.raf(time);
-  requestAnimationFrame(raf);
-}
-requestAnimationFrame(raf);
-
-// GSAP Scroll Animation
+// GSAP Scroll Animation (No Lenis)
 gsap.registerPlugin(ScrollTrigger);
 gsap.to(camera.position, {
   z: -100,
