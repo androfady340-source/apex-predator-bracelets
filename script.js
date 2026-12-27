@@ -1,65 +1,125 @@
-const planets = [
-  { name: 'NEPTUNE', img: 'https://upload.wikimedia.org/wikipedia/commons/5/56/Neptune_Full.jpg' },
-  { name: 'URANUS',  img: 'https://upload.wikimedia.org/wikipedia/commons/3/3d/Uranus2.jpg' },
-  { name: 'SATURN',  img: 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Saturn_during_Equinox.jpg' },
-  { name: 'JUPITER', img: 'https://upload.wikimedia.org/wikipedia/commons/e/e2/Jupiter.jpg' },
-  { name: 'MARS',    img: 'https://upload.wikimedia.org/wikipedia/commons/0/02/OSIRIS_Mars_true_color.jpg' },
-  { name: 'EARTH',   img: 'https://upload.wikimedia.org/wikipedia/commons/9/97/The_Earth_seen_from_Apollo_17.jpg' },
-  { name: 'VENUS',   img: 'https://upload.wikimedia.org/wikipedia/commons/e/e5/Venus-real_color.jpg' },
-  { name: 'MERCURY', img: 'https://upload.wikimedia.org/wikipedia/commons/4/4a/Mercury_in_true_color.jpg' },
+const planetsData = [
+  { name: 'NEPTUNE', texture: 'images/neptune.jpg', distance: 0 },
+  { name: 'URANUS', texture: 'images/uranus.jpg', distance: 10 },
+  { name: 'SATURN', texture: 'images/saturn.jpg', distance: 20 },
+  { name: 'JUPITER', texture: 'images/jupiter.jpg', distance: 30 },
+  { name: 'MARS', texture: 'images/mars.jpg', distance: 40 },
+  { name: 'EARTH', texture: 'images/earth.jpg', distance: 50 },
+  { name: 'VENUS', texture: 'images/venus.jpg', distance: 60 },
+  { name: 'MERCURY', texture: 'images/mercury.jpg', distance: 70 },
 ];
 
-const planetEl = document.getElementById('planet');
+const container = document.getElementById('three-container');
 const hudName = document.getElementById('hudName');
 const hudDepth = document.getElementById('hudDepth');
 const morph = document.getElementById('morph');
 
-// preload
-planets.forEach(p => { const i = new Image(); i.src = p.img; });
+// Scene Setup
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+container.appendChild(renderer.domElement);
 
+// Lighting
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.2);
+scene.add(ambientLight);
+const sunLight = new THREE.PointLight(0xffffff, 1.5, 500);
+sunLight.position.set(0, 0, 100);
+scene.add(sunLight);
+
+// Textures
+const loader = new THREE.TextureLoader();
+const planetMeshes = [];
+
+planetsData.forEach((data, i) => {
+  const geometry = new THREE.SphereGeometry(2, 64, 64);
+  const material = new THREE.MeshStandardMaterial({
+    map: loader.load(data.texture),
+    roughness: 0.8,
+    metalness: 0.1
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.z = -data.distance * 10;
+  scene.add(mesh);
+  planetMeshes.push(mesh);
+});
+
+// Sun
+const sunGeom = new THREE.SphereGeometry(5, 64, 64);
+const sunMat = new THREE.MeshBasicMaterial({
+  map: loader.load('images/sun.jpg'),
+  color: 0xffaa00
+});
+const sunMesh = new THREE.Mesh(sunGeom, sunMat);
+sunMesh.position.z = -900;
+scene.add(sunMesh);
+
+// Stars
+const starGeometry = new THREE.BufferGeometry();
+const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.1 });
+const starVertices = [];
+for (let i = 0; i < 5000; i++) {
+  const x = (Math.random() - 0.5) * 1000;
+  const y = (Math.random() - 0.5) * 1000;
+  const z = -Math.random() * 1000;
+  starVertices.push(x, y, z);
+}
+starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starVertices, 3));
+const stars = new THREE.Points(starGeometry, starMaterial);
+scene.add(stars);
+
+camera.position.z = 10;
+
+// GSAP + ScrollTrigger
 gsap.registerPlugin(ScrollTrigger);
 
-// smooth scroll
-const lenis = new Lenis({ duration: 1.2, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
-function raf(time){ lenis.raf(time); requestAnimationFrame(raf); }
+const lenis = new Lenis({ duration: 1.5, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
 requestAnimationFrame(raf);
-lenis.on('scroll', ScrollTrigger.update);
-gsap.ticker.add(t => lenis.raf(t * 1000));
-gsap.ticker.lagSmoothing(0);
 
-// journey scroll
 const tl = gsap.timeline({
   scrollTrigger: {
     trigger: '.journey',
     start: 'top top',
     end: 'bottom bottom',
-    scrub: 1.2,
-    onUpdate: self => { hudDepth.textContent = String(Math.round(self.progress * 9999)).padStart(4,'0'); }
+    scrub: 1,
+    onUpdate: self => {
+      hudDepth.textContent = String(Math.round(self.progress * 9999)).padStart(4, '0');
+      // Update HUD Name based on camera Z
+      const currentZ = camera.position.z;
+      let activeName = 'NEPTUNE';
+      planetsData.forEach(p => {
+        if (currentZ < (-p.distance * 10 + 15)) activeName = p.name;
+      });
+      if (currentZ < -850) activeName = 'SUN';
+      hudName.textContent = activeName;
+    }
   }
 });
 
-// each planet zoom (scale 1 -> 0.3 then swap)
-planets.forEach((p, i) => {
-  const segStart = i / (planets.length + 1);
-  const segEnd = (i + 1) / (planets.length + 1);
-  tl.addLabel('p' + i, segStart);
-  tl.call(() => { planetEl.src = p.img; hudName.textContent = p.name; }, null, segStart);
-  tl.fromTo(planetEl, { scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.05 }, segStart);
-  tl.to(planetEl, { scale: 0.35, opacity: 0, duration: 0.08 }, segEnd - 0.05);
-});
+// Animate Camera Z through the planets
+tl.to(camera.position, { z: -880, ease: 'none' });
 
-// final sun -> lion morph
-const sunStart = planets.length / (planets.length + 1);
-tl.call(() => { planetEl.src = ''; planetEl.style.background = 'radial-gradient(circle, #fff7c2 0%, #ff8c00 40%, #8b0000 70%, transparent 80%)'; planetEl.style.borderRadius = '50%'; hudName.textContent = 'SUN'; }, null, sunStart);
-tl.fromTo(planetEl, { scale: 0.2, opacity: 0 }, { scale: 2.5, opacity: 1, duration: 0.1 }, sunStart);
-tl.to(planetEl, { opacity: 0, duration: 0.05 }, sunStart + 0.1);
-tl.to(morph, { opacity: 1, duration: 0.15 }, sunStart + 0.12);
-tl.fromTo(morph.querySelector('.lion'), { scale: 0.5, rotation: -10 }, { scale: 1, rotation: 0, duration: 0.2, ease: 'back.out(1.7)' }, sunStart + 0.12);
+// Sun to Lion Morph
+tl.to(sunMesh.scale, { x: 3, y: 3, z: 3, duration: 0.1 }, 0.95);
+tl.to(renderer.domElement, { opacity: 0, duration: 0.05 }, 0.98);
+tl.to(morph, { opacity: 1, duration: 0.05 }, 0.98);
+tl.fromTo(morph.querySelector('.lion'), { scale: 0.5, rotation: -10 }, { scale: 1, rotation: 0, duration: 0.2, ease: 'back.out(1.7)' }, 0.98);
 
-// reveal animations for sections
-gsap.utils.toArray('.reveal').forEach((el, i) => {
-  gsap.fromTo(el, { y: 40, opacity: 0 }, {
-    y: 0, opacity: 1, duration: 0.9, ease: 'power2.out',
-    scrollTrigger: { trigger: el, start: 'top 85%' }
-  });
+// Animation Loop
+function animate() {
+  requestAnimationFrame(animate);
+  planetMeshes.forEach(mesh => mesh.rotation.y += 0.002);
+  sunMesh.rotation.y += 0.001;
+  renderer.render(scene, camera);
+}
+animate();
+
+// Handle Resize
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
 });
