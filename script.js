@@ -1,12 +1,12 @@
 const planetsData = [
-  { name: 'NEPTUNE', texture: 'images/neptune.jpg', distance: 0 },
-  { name: 'URANUS', texture: 'images/uranus.jpg', distance: 10 },
-  { name: 'SATURN', texture: 'images/saturn.jpg', distance: 20 },
-  { name: 'JUPITER', texture: 'images/jupiter.jpg', distance: 30 },
-  { name: 'MARS', texture: 'images/mars.jpg', distance: 40 },
-  { name: 'EARTH', texture: 'images/earth.jpg', distance: 50 },
-  { name: 'VENUS', texture: 'images/venus.jpg', distance: 60 },
-  { name: 'MERCURY', texture: 'images/mercury.jpg', distance: 70 },
+  { name: 'NEPTUNE', texture: 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/neptune.jpg', distance: 0 },
+  { name: 'URANUS', texture: 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/uranus.jpg', distance: 10 },
+  { name: 'SATURN', texture: 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/saturn.jpg', distance: 20 },
+  { name: 'JUPITER', texture: 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/jupiter.jpg', distance: 30 },
+  { name: 'MARS', texture: 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/mars.jpg', distance: 40 },
+  { name: 'EARTH', texture: 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/earth_atmos_2048.jpg', distance: 50 },
+  { name: 'VENUS', texture: 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/venus_atmosphere.jpg', distance: 60 },
+  { name: 'MERCURY', texture: 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/mercury.jpg', distance: 70 },
 ];
 
 const container = document.getElementById('three-container');
@@ -51,7 +51,7 @@ planetsData.forEach((data, i) => {
 // Sun
 const sunGeom = new THREE.SphereGeometry(5, 64, 64);
 const sunMat = new THREE.MeshBasicMaterial({
-  map: loader.load('images/sun.jpg'),
+  map: loader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/lava/lavatile.jpg'),
   color: 0xffaa00
 });
 const sunMesh = new THREE.Mesh(sunGeom, sunMat);
