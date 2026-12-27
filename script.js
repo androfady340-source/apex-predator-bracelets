@@ -1,3 +1,14 @@
+const planetsData = [
+  { name: 'NEPTUNE', texture: 'images/neptune.jpg', distance: 0 },
+  { name: 'URANUS', texture: 'images/uranus.jpg', distance: 15 },
+  { name: 'SATURN', texture: 'images/saturn.jpg', distance: 30 },
+  { name: 'JUPITER', texture: 'images/jupiter.jpg', distance: 45 },
+  { name: 'MARS', texture: 'images/mars.jpg', distance: 60 },
+  { name: 'EARTH', texture: 'images/earth.jpg', distance: 75 },
+  { name: 'VENUS', texture: 'images/venus.jpg', distance: 90 },
+  { name: 'MERCURY', texture: 'images/mercury.jpg', distance: 105 },
+];
+
 const container = document.getElementById('three-container');
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
@@ -5,36 +16,30 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 container.appendChild(renderer.domElement);
 
-// Procedural Planet Creation
-function createPlanet(color, distance) {
-  const geometry = new THREE.SphereGeometry(2, 32, 32);
-  const material = new THREE.MeshStandardMaterial({ color: color, roughness: 0.5 });
+const loader = new THREE.TextureLoader();
+const planetMeshes = [];
+
+planetsData.forEach((data) => {
+  const geometry = new THREE.SphereGeometry(3, 64, 64);
+  const material = new THREE.MeshStandardMaterial({
+    map: loader.load(data.texture),
+    roughness: 0.5,
+    metalness: 0.1
+  });
   const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.z = -distance;
+  mesh.position.z = -data.distance;
   scene.add(mesh);
-  return mesh;
-}
+  planetMeshes.push(mesh);
+});
 
-const planets = [
-  createPlanet(0x4444ff, 10),
-  createPlanet(0x888888, 30),
-  createPlanet(0xffaa55, 50),
-  createPlanet(0xff5555, 70),
-  createPlanet(0x55ff55, 90)
-];
-
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
 scene.add(ambientLight);
-const dirLight = new THREE.DirectionalLight(0xffffff, 1);
-dirLight.position.set(5, 5, 5);
-scene.add(dirLight);
 
 camera.position.z = 15;
 
-// GSAP Scroll Animation (No Lenis)
 gsap.registerPlugin(ScrollTrigger);
 gsap.to(camera.position, {
-  z: -100,
+  z: -120,
   scrollTrigger: {
     trigger: '.journey',
     start: 'top top',
@@ -45,13 +50,7 @@ gsap.to(camera.position, {
 
 function animate() {
   requestAnimationFrame(animate);
-  planets.forEach(p => p.rotation.y += 0.01);
+  planetMeshes.forEach(mesh => mesh.rotation.y += 0.005);
   renderer.render(scene, camera);
 }
 animate();
-
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
