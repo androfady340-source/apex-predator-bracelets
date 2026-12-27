@@ -16,29 +16,31 @@ const morph = document.getElementById('morph');
 
 // Scene Setup
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+scene.fog = new THREE.FogExp2(0x000000, 0.002);
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 container.appendChild(renderer.domElement);
 
 // Lighting
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.2);
-scene.add(ambientLight);
-const sunLight = new THREE.PointLight(0xffffff, 1.5, 500);
-sunLight.position.set(0, 0, 100);
-scene.add(sunLight);
+  ambientLight.intensity = 0.5;
+  const sunLight = new THREE.DirectionalLight(0xffffff, 1.2);
+  sunLight.position.set(5, 3, 5);
+  scene.add(sunLight);
 
 // Textures
 const loader = new THREE.TextureLoader();
 const planetMeshes = [];
 
 planetsData.forEach((data, i) => {
-  const geometry = new THREE.SphereGeometry(2, 64, 64);
+  const geometry = new THREE.SphereGeometry(2.5, 64, 64);
   const material = new THREE.MeshStandardMaterial({
-    map: loader.load(data.texture),
-    roughness: 0.8,
-    metalness: 0.1
+    map: loader.load(data.texture, (tex) => {
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    }),
+    roughness: 0.5,
+    metalness: 0.2
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.z = -data.distance * 10;
@@ -56,14 +58,14 @@ const sunMesh = new THREE.Mesh(sunGeom, sunMat);
 sunMesh.position.z = -900;
 scene.add(sunMesh);
 
-// Stars
+// Starfield (3D Box instead of just front)
 const starGeometry = new THREE.BufferGeometry();
-const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.1 });
+const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.2, sizeAttenuation: true });
 const starVertices = [];
-for (let i = 0; i < 5000; i++) {
-  const x = (Math.random() - 0.5) * 1000;
-  const y = (Math.random() - 0.5) * 1000;
-  const z = -Math.random() * 1000;
+for (let i = 0; i < 15000; i++) {
+  const x = (Math.random() - 0.5) * 2000;
+  const y = (Math.random() - 0.5) * 2000;
+  const z = (Math.random() - 0.5) * 2000;
   starVertices.push(x, y, z);
 }
 starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starVertices, 3));

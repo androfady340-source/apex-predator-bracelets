@@ -1,50 +1,44 @@
 const fs = require('fs');
 const https = require('https');
-const http = require('http');
 
-// High resolution NASA public images
+// Stable texture sources
 const planets = [
-  { name: 'neptune', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/neptune.jpg' },
-  { name: 'uranus', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/uranus.jpg' },
-  { name: 'saturn', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/saturn.jpg' },
-  { name: 'jupiter', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/jupiter.jpg' },
-  { name: 'mars', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/mars.jpg' },
-  { name: 'earth', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg' },
-  { name: 'venus', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/venus_atmosphere.jpg' },
-  { name: 'mercury', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/mercury.jpg' }
+  { name: 'neptune', url: 'https://cdn.pixabay.com/photo/2012/10/26/02/12/neptune-63028_1280.jpg' },
+  { name: 'uranus', url: 'https://cdn.pixabay.com/photo/2012/10/26/02/12/uranus-63025_1280.jpg' },
+  { name: 'saturn', url: 'https://cdn.pixabay.com/photo/2012/11/28/10/37/saturn-67597_1280.jpg' },
+  { name: 'jupiter', url: 'https://cdn.pixabay.com/photo/2012/10/26/02/11/jupiter-63022_1280.jpg' },
+  { name: 'mars', url: 'https://cdn.pixabay.com/photo/2012/10/26/02/10/mars-63015_1280.jpg' },
+  { name: 'earth', url: 'https://cdn.pixabay.com/photo/2011/12/13/14/28/earth-11014_1280.jpg' },
+  { name: 'venus', url: 'https://cdn.pixabay.com/photo/2011/12/13/14/31/venus-11022_1280.jpg' },
+  { name: 'mercury', url: 'https://cdn.pixabay.com/photo/2012/10/26/02/10/mercury-63011_1280.jpg' },
+  { name: 'sun', url: 'https://cdn.pixabay.com/photo/2012/11/28/08/54/sun-67523_1280.jpg' }
 ];
 
-if (!fs.existsSync('apex/images')) {
-  fs.mkdirSync('apex/images', { recursive: true });
-}
+if (!fs.existsSync('apex/images')) fs.mkdirSync('apex/images', { recursive: true });
 
 function download(url, dest) {
   return new Promise((resolve, reject) => {
     const file = fs.createWriteStream(dest);
-    const client = url.startsWith('https') ? https : http;
-    client.get(url, { headers: { 'User-Agent': 'Mozilla/5.0' } }, (res) => {
+    https.get(url, { headers: { 'User-Agent': 'Mozilla/5.0' } }, (res) => {
       if (res.statusCode === 301 || res.statusCode === 302) {
         return download(res.headers.location, dest).then(resolve).catch(reject);
       }
-      if (res.statusCode !== 200) {
-        return reject(new Error('HTTP status ' + res.statusCode + ' for ' + url));
-      }
+      if (res.statusCode !== 200) return reject(new Error('Status ' + res.statusCode));
       res.pipe(file);
-      file.on('finish', () => { file.close(); resolve(dest); });
+      file.on('finish', () => { file.close(); resolve(); });
     }).on('error', (err) => { fs.unlink(dest, () => {}); reject(err); });
   });
 }
 
-async function start() {
+async function run() {
   for (const item of planets) {
     try {
       console.log('Downloading ' + item.name + '...');
       await download(item.url, 'apex/images/' + item.name + '.jpg');
-      console.log('Saved apex/images/' + item.name + '.jpg');
-    } catch (e) {
-      console.error('Failed ' + item.name + ':', e.message);
+      console.log('Saved ' + item.name);
+    } catch(e) {
+      console.error('Error ' + item.name, e.message);
     }
   }
 }
-
-start();
+run();
