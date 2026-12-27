@@ -1,12 +1,12 @@
 const planetsData = [
   { name: 'NEPTUNE', texture: 'images/neptune.jpg', distance: 0 },
-  { name: 'URANUS', texture: 'images/uranus.jpg', distance: 15 },
-  { name: 'SATURN', texture: 'images/saturn.jpg', distance: 30 },
-  { name: 'JUPITER', texture: 'images/jupiter.jpg', distance: 45 },
-  { name: 'MARS', texture: 'images/mars.jpg', distance: 60 },
-  { name: 'EARTH', texture: 'images/earth.jpg', distance: 75 },
-  { name: 'VENUS', texture: 'images/venus.jpg', distance: 90 },
-  { name: 'MERCURY', texture: 'images/mercury.jpg', distance: 105 },
+  { name: 'URANUS', texture: 'images/uranus.jpg', distance: 40 },
+  { name: 'SATURN', texture: 'images/saturn.jpg', distance: 80 },
+  { name: 'JUPITER', texture: 'images/jupiter.jpg', distance: 120 },
+  { name: 'MARS', texture: 'images/mars.jpg', distance: 160 },
+  { name: 'EARTH', texture: 'images/earth.jpg', distance: 200 },
+  { name: 'VENUS', texture: 'images/venus.jpg', distance: 240 },
+  { name: 'MERCURY', texture: 'images/mercury.jpg', distance: 280 },
 ];
 
 const container = document.getElementById('three-container');
@@ -38,19 +38,29 @@ scene.add(ambientLight);
 camera.position.z = 15;
 
 gsap.registerPlugin(ScrollTrigger);
+
+// Make the scroll container long enough for smooth, slow journey across all planets
+document.querySelector('.journey').style.height = '600vh';
+
 gsap.to(camera.position, {
-  z: -120,
+  z: -300,
   scrollTrigger: {
     trigger: '.journey',
     start: 'top top',
     end: 'bottom bottom',
-    scrub: 1
+    scrub: 2 // Slower, smoother movement
   }
 });
 
 function animate() {
   requestAnimationFrame(animate);
-  planetMeshes.forEach(mesh => mesh.rotation.y += 0.005);
+  planetMeshes.forEach(mesh => mesh.rotation.y += 0.003);
   renderer.render(scene, camera);
 }
 animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
